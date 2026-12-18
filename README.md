@@ -23,6 +23,7 @@ All services run as Docker containers and remote access goes exclusively through
 | Uptime Kuma | Uptime and service monitoring |
 | Frigate | Self-Hosted NVR server |
 | Frigate-Notify | Notification service for frigate |
+| Frigate-Notify-Pushover | Separated Pushover notifications for frigate |
 | Vaultwarden | Self-Hosted personal vault |
 | Navidrome | Music streaming server |
 | Calibre-Web-Automated | E-book library and automated downloader |
