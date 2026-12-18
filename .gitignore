@@ -37,3 +37,4 @@ uptime-kuma/data/
 
 # mqtt server
 mosquitto/data/
+frigate-notify-pushover/config/
