@@ -38,3 +38,6 @@ uptime-kuma/data/
 # mqtt server
 mosquitto/data/
 frigate-notify-pushover/config/
+
+# wyze bridge
+docker-wyze-bridge/config/

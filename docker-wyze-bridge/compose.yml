@@ -1,0 +1,30 @@
+# only used for PTZ service for wyze cameras (frigate calls PTZ server exposed by 
+# docker-wyze-bridge)
+services:
+  wyze-bridge:
+    container_name: wyze-bridge
+    image: idisposablegithub365/wyze-bridge:latest
+    restart: unless-stopped
+    labels:
+      - "glance.name=Wyze Bridge"
+      - "glance.description=ONVIF PTZ bridge"
+    ports:
+      - "127.0.0.1:${WYZE_UI_PORT}:5080"
+    env_file:
+      - .env
+    environment:
+      TZ: "America/Mexico_City"
+      FILTER_MODELS: "HL_PAN3"
+      ONVIF_ENABLED: "true"
+      ONVIF_CAMERA_PORTS: "true"
+      ONVIF_DISCOVERY: "false"
+      ALERTS_INTERVAL: "0" 
+      GWELL_ENABLED: "false"
+    volumes:
+      - "./config:/config"
+    networks:
+      - homelab
+
+networks:
+  homelab:
+    external: true
