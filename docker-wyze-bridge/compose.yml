@@ -7,6 +7,7 @@ services:
     restart: unless-stopped
     labels:
       - "glance.name=Wyze Bridge"
+      - "glance.icon=si:wyze"
       - "glance.description=ONVIF PTZ bridge"
     ports:
       - "127.0.0.1:${WYZE_UI_PORT}:5080"
