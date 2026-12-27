@@ -34,8 +34,8 @@ services:
         tmpfs:
           size: 1000000000
     networks:
-      - homelab
+      - frigate
 
 networks:
-  homelab:
+  frigate:
     external: true

@@ -78,7 +78,7 @@ pages:
             sites:
               - title: Navidrome
                 url: ${TAILSCALE_HOST}:${NAVIDROME_EXT_PORT}
-                check-url: http://navidrome:${NAVIDROME_INT_PORT}
+                check-url: http://navidrome-check:${NAVIDROME_INT_PORT}/ping
                 icon: di:navidrome
               - title: Frigate
                 url: ${TAILSCALE_HOST}:${FRIGATE_EXT_PORT}

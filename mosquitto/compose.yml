@@ -13,8 +13,8 @@ services:
       - "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
       - "./data:/mosquitto/data"
     networks:
-      - homelab
+      - frigate
 
 networks:
-  homelab:
+  frigate:
     external: true

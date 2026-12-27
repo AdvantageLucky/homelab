@@ -12,8 +12,8 @@ services:
     volumes:
       - "./config/config.yml:/app/config.yml"
     networks:
-      - homelab
+      - frigate
 
 networks:
-  homelab:
+  frigate:
     external: true

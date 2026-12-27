@@ -15,6 +15,7 @@ services:
       - USER_GID=1000
       - FORGEJO__server__ROOT_URL=${ROOT_URL}
       - FORGEJO__server__DISABLE_SSH=true
+      - FORGEJO__session__COOKIE_NAME=forgejo_session
     volumes:
       - ./data:/data
       - /etc/localtime:/etc/localtime:ro

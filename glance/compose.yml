@@ -19,7 +19,10 @@ services:
       - "/:/host/root:ro"
     networks:
       - homelab
+      - frigate
 
 networks:
   homelab:
+    external: true
+  frigate:
     external: true

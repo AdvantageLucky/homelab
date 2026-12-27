@@ -27,8 +27,22 @@ services:
         bind:
           create_host_path: false
     networks:
+      - navidrome
+
+  navidrome-check: # ping check for glance
+    container_name: navidrome-check
+    labels:
+      - "glance.hide=true"
+    image: alpine/socat
+    restart: unless-stopped
+    command: TCP-LISTEN:4533,fork,reuseaddr TCP:navidrome:4533
+    networks:
+      - navidrome
       - homelab
 
+
 networks:
+  navidrome:
+    external: true
   homelab:
     external: true

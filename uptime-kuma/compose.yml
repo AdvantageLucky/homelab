@@ -19,6 +19,8 @@ services:
     networks:
       - kuma_network
       - homelab
+      - navidrome
+      - frigate
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3001"]
       interval: 30s
@@ -35,4 +37,8 @@ networks:
   kuma_network:
     driver: bridge
   homelab:
+    external: true
+  navidrome:
+    external: true
+  frigate:
     external: true
