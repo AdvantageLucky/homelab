@@ -24,6 +24,7 @@ All services run as Docker containers and remote access goes exclusively through
 | Frigate | Self-Hosted NVR server |
 | Frigate-Notify | Notification service for frigate |
 | Frigate-Notify-Pushover | Separated Pushover notifications for frigate |
+| Docker-Wyze-Bridge | Bridge to expose ONVIF PTZ for Wyze cams in frigate |
 | Vaultwarden | Self-Hosted personal vault |
 | Navidrome | Music streaming server |
 | Calibre-Web-Automated | E-book library and automated downloader |
