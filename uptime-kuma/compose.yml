@@ -27,11 +27,6 @@ services:
       retries: 3
       start_period: 10s
       timeout: 5s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
 
 networks:
   kuma_network:
