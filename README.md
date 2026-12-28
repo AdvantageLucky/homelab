@@ -32,6 +32,8 @@ All services run as Docker containers and remote access goes exclusively through
 | Photoview | Self-Hosted photo gallery |
 | Forgejo | Self-Hosted Git server |
 | Mosquitto | lightweight MQTT broker |
+| Mazanoke | Image Tool Converter |
+| BentoPDF | Document Tool Converter |
 | Glance | Dashboard |
 
 ## Backup
