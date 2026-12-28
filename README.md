@@ -21,6 +21,7 @@ All services run as Docker containers and remote access goes exclusively through
 |-------------|-------------------------------|
 | Tailscale | Secure remote access (mesh VPN) |
 | Uptime Kuma | Uptime and service monitoring |
+| Diun | Docker image update notifications |
 | Frigate | Self-Hosted NVR server |
 | Frigate-Notify | Notification service for frigate |
 | Frigate-Notify-Pushover | Separated Pushover notifications for frigate |
