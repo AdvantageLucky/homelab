@@ -1,0 +1,30 @@
+services:
+  diun:
+    container_name: diun
+    image: crazymax/diun:latest
+    restart: unless-stopped
+    labels:
+      - "diun.enable=true"
+      - "glance.name=Diun"
+      - "glance.icon=mdi:bell-ring"
+      - "glance.description=Image update notifier"
+    env_file:
+      - .env
+    environment:
+      - "TZ=America/Mexico_City"
+      - "DIUN_WATCH_WORKERS=5"
+      - "DIUN_WATCH_SCHEDULE=0 9 * * *"
+      - "DIUN_WATCH_JITTER=30s"
+      - "DIUN_PROVIDERS_DOCKER=true"
+      - "DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=true"
+      - "DIUN_NOTIF_NTFY_ENDPOINT=https://ntfy.sh"
+    volumes:
+      - "./data:/data"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    command: serve
+    healthcheck:
+      test: ["CMD", "diun", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
