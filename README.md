@@ -1,6 +1,5 @@
 <h1 align="center"> Personal Homelab </h1>
-<img width="1366" height="768" alt="homelab" src="https://github.com/user-attachments/assets/9abbb0c7-bc69-473c-98f8-8dd201f62f92" />
-
+<img width="1920" height="1080" alt="homelab" src="https://github.com/user-attachments/assets/de55ebe4-5fce-42fc-b107-dad0d568343d" />
 <p align="center"> Self-hosted infra on a <em><b>Lenovo ThinkCentre M720q</b></em>, using Docker for services and Tailscale for secure remote access </p>
 
 ## Purpose
