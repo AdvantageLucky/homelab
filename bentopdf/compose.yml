@@ -1,0 +1,19 @@
+services:
+  bentopdf:
+    container_name: bentopdf
+    image: ghcr.io/alam00000/bentopdf-simple:latest
+    restart: unless-stopped
+    labels:
+      - "glance.name=BentoPDF"
+      - "glance.icon=mdi:file-pdf-box"
+      - "glance.description=Converter Tool"
+    ports:
+      - '127.0.0.1:${BENTOPDF_PORT}:8080'
+    env_file:
+      - .env
+    networks:
+      - homelab
+
+networks:
+  homelab:
+    external: true

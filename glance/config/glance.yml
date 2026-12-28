@@ -109,6 +109,14 @@ pages:
                 url: ${TAILSCALE_HOST}:${UPTIME_KUMA_EXT_PORT}
                 check-url: http://uptime-kuma:${UPTIME_KUMA_INT_PORT}
                 icon: di:uptime-kuma 
+              - title: Mazanoke
+                url: ${TAILSCALE_HOST}:${MAZANOKE_EXT_PORT}
+                check-url: http://mazanoke:${MAZANOKE_INT_PORT}
+                icon: di:mazanoke.png
+              - title: BentoPDF
+                url: ${TAILSCALE_HOST}:${BENTOPDF_EXT_PORT}
+                check-url: http://bentopdf:${BENTOPDF_INT_PORT}
+                icon: di:bentopdf
 
           - type: docker-containers
             hide-by-default: false
