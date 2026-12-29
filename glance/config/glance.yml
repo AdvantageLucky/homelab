@@ -34,7 +34,7 @@ pages:
           - type: custom-api
             title: Weather Forecast
             cache: 1h
-            url: https://api.open-meteo.com/v1/forecast?latitude=19.22&longitude=-98.23&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=America%2FMexico_City
+            url: https://api.open-meteo.com/v1/forecast?latitude=${WEATHER_LAT}&longitude=${WEATHER_LON}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=America%2FMexico_City
             template: |
               <div class="flex justify-between text-center">
               {{ range $i, $d := .JSON.Array "daily.time" }}
@@ -51,18 +51,71 @@ pages:
               </div>
 
           - type: custom-api
-            title: Last.fm
-            cache: 5m
-            url: https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${LASTFM_USER}&api_key=${LASTFM_API_KEY}&format=json&limit=8
-            template: |
-              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
-                {{ range .JSON.Array "recenttracks.track" }}
+            title: Servicios (Kuma)
+            title-url: ${TAILSCALE_HOST}:${UPTIME_KUMA_EXT_PORT}/status/homelab
+            cache: 1m
+            url: http://uptime-kuma:3001/api/status-page/homelab
+            subrequests:
+              heartbeats:
+                url: http://uptime-kuma:3001/api/status-page/heartbeat/homelab
+            options:
+              only: "^(Multimedia|Data/Code|Tools)$"
+            # Basado en https://github.com/glanceapp/community-widgets/tree/main/widgets/uptime-kuma
+            # "only" muestra los grupos que coinciden; "except" muestra todos los demás
+            template: &uptime-kuma |
+              {{ $hb := .Subrequest "heartbeats" }}
+              {{ $only := .Options.StringOr "only" "" }}
+              {{ $except := .Options.StringOr "except" "" }}
+              {{ if not (.JSON.Exists "publicGroupList") }}
+              <p class="color-negative">Error reading response</p>
+              {{ else }}
+              <ul class="list list-gap-20">
+                {{ range .JSON.Array "publicGroupList" }}
+                {{ $group := .String "name" }}
+                {{ $show := true }}
+                {{ if ne $only "" }}{{ $show = ne (findMatch $only $group) "" }}{{ end }}
+                {{ if ne $except "" }}{{ $show = eq (findMatch $except $group) "" }}{{ end }}
+                {{ if $show }}
                 <li>
-                  <a class="size-h4 color-highlight block text-truncate" href="{{ .String "url" }}" target="_blank" rel="noreferrer">{{ .String "name" }}</a>
-                  <div class="text-truncate">{{ .String "artist.#text" }}</div>
+                  <div class="size-h5 uppercase color-primary margin-bottom-7">{{ $group }}</div>
+                  <ul class="list list-gap-8">
+                    {{ range .Array "monitorList" }}{{ if ne (.String "type") "group" }}
+                    {{ $id := .String "id" }}
+                    {{ $beats := $hb.JSON.Array (print "heartbeatList." $id) }}
+                    <li class="flex items-center gap-12">
+                      <a class="color-highlight text-truncate block grow" href="${TAILSCALE_HOST}:${UPTIME_KUMA_EXT_PORT}/dashboard/{{ $id }}" target="_blank" rel="noreferrer">{{ .String "name" }}</a>
+                      {{ if gt (len $beats) 0 }}
+                        {{ $last := index $beats (sub (len $beats) 1) }}
+                        {{ $status := $last.Int "status" }}
+                        {{ if eq $status 1 }}
+                        {{ $ping := $last.Int "ping" }}
+                        {{ if gt $ping 0 }}<div class="shrink-0">{{ if ge $ping 60000 }}{{ div $ping 60000 }}m{{ else if ge $ping 1000 }}{{ div $ping 1000 }}s{{ else }}{{ $ping }}ms{{ end }}</div>{{ end }}
+                        <div class="monitor-site-status-icon-compact" title="OK">
+                          <svg fill="var(--color-positive)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"></path>
+                          </svg>
+                        </div>
+                        {{ else if eq $status 0 }}
+                        <div class="shrink-0 color-negative">DOWN</div>
+                        <div class="monitor-site-status-icon-compact" title="{{ $last.String "msg" }}">
+                          <svg fill="var(--color-negative)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd"></path>
+                          </svg>
+                        </div>
+                        {{ else }}
+                        <div class="shrink-0 color-primary">{{ if eq $status 3 }}MAINT{{ else }}PENDING{{ end }}</div>
+                        {{ end }}
+                      {{ else }}
+                      <div class="shrink-0 color-negative">No data</div>
+                      {{ end }}
+                    </li>
+                    {{ end }}{{ end }}
+                  </ul>
                 </li>
                 {{ end }}
+                {{ end }}
               </ul>
+              {{ end }}
 
       - size: full
         widgets:
@@ -147,7 +200,7 @@ pages:
               <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
                 {{ range .JSON.Array "devices" }}
                 <li class="flex items-center gap-10">
-                  <span class="{{ if .Bool "online" }}color-positive{{ else }}color-negative{{ end }}">●</span>
+                  <span class="{{ if .Bool "connectedToControl" }}color-positive{{ else }}color-negative{{ end }}">●</span>
                   <span class="text-truncate">{{ .String "hostname" }}</span>
                 </li>
                 {{ end }}
@@ -181,81 +234,13 @@ pages:
               </div>
 
           - type: custom-api
-            title: Servicios (Kuma)
+            title: Sistema (Kuma)
+            title-url: ${TAILSCALE_HOST}:${UPTIME_KUMA_EXT_PORT}/status/homelab
             cache: 1m
             url: http://uptime-kuma:3001/api/status-page/homelab
             subrequests:
-              hb:
+              heartbeats:
                 url: http://uptime-kuma:3001/api/status-page/heartbeat/homelab
-            template: |
-              {{ $hb := .Subrequest "hb" }}{{ $newest := "" }}
-              <ul class="list list-gap-10">
-              {{ range .JSON.Array "publicGroupList.0.monitorList" }}{{ if ne (.String "type") "group" }}
-                {{ $id := .Int "id" }}{{ $name := .String "name" }}{{ $url := "${TAILSCALE_HOST}:8070/status/homelab" }}{{ if eq $name "Navidrome" }}{{ $url = "${TAILSCALE_HOST}" }}{{ else if eq $name "Vaultwarden" }}{{ $url = "${TAILSCALE_HOST}:${VAULTWARDEN_EXT_PORT}" }}{{ else if eq $name "Syncthing" }}{{ $url = "${TAILSCALE_HOST}:${SYNCTHING_EXT_PORT}" }}{{ else if eq $name "Photoview" }}{{ $url = "${TAILSCALE_HOST}:${PHOTOVIEW_EXT_PORT}" }}{{ else if eq $name "Forgejo" }}{{ $url = "${TAILSCALE_HOST}:${FORGEJO_EXT_PORT}" }}{{ else if eq $name "Calibre Web Automated" }}{{ $url = "${TAILSCALE_HOST}:${CALIBRE_EXT_PORT}" }}{{ else if or (eq $name "Frigate") (eq $name "Frigate Casa Bolillo Techo") }}{{ $url = "${TAILSCALE_HOST}:${FRIGATE_EXT_PORT}" }}{{ else if eq $name "Glance" }}{{ $url = "${TAILSCALE_HOST}:8080" }}{{ end }}{{ $beats := $hb.JSON.Array (printf "heartbeatList.%d" $id) }}{{ $ping := 0 }}
-                <li>
-                  <a href="{{ $url }}" target="_blank" rel="noreferrer" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;">
-                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $name }}</span>
-                    <div style="display:flex;justify-content:flex-end;overflow:hidden;width:90px;height:14px;gap:2px;">
-                      {{ range $beats }}{{ $s := .Int "status" }}<span style="flex:0 0 3px;height:100%;border-radius:1px;background:{{ if eq $s 1 }}var(--color-positive){{ else if eq $s 0 }}var(--color-negative){{ else }}var(--color-warning){{ end }};"></span>{{ $ping = .Int "ping" }}{{ $t := .String "time" }}{{ if gt $t $newest }}{{ $newest = $t }}{{ end }}{{ end }}
-                    </div>
-                    <span class="color-subdue" style="width:44px;text-align:right;">{{ if gt $ping 999 }}{{ printf "%.0fs" (div (toFloat $ping) 1000.0) }}{{ else if gt $ping 0 }}{{ $ping }}ms{{ else }}-{{ end }}</span>
-                    <span style="width:54px;text-align:right;">{{ printf "%.1f" (mul ($hb.JSON.Float (printf "uptimeList.%d_24" $id)) 100.0) }}%</span>
-                  </a>
-                </li>
-              {{ end }}{{ end }}
-              </ul>
-              <p class="size-h6 color-subdue" style="margin-top:10px;">newest beat {{ $newest }} UTC</p>
-
-          - type: custom-api
-            title: Backups (Kuma)
-            cache: 1m
-            url: http://uptime-kuma:3001/api/status-page/homelab
-            subrequests:
-              hb:
-                url: http://uptime-kuma:3001/api/status-page/heartbeat/homelab
-            template: |
-              {{ $hb := .Subrequest "hb" }}{{ $newest := "" }}
-              <ul class="list list-gap-10">
-              {{ range .JSON.Array "publicGroupList.1.monitorList" }}{{ if ne (.String "type") "group" }}
-                {{ $id := .Int "id" }}{{ $name := .String "name" }}{{ $url := "${TAILSCALE_HOST}:8070/status/homelab" }}{{ if eq $name "Navidrome" }}{{ $url = "${TAILSCALE_HOST}" }}{{ else if eq $name "Vaultwarden" }}{{ $url = "${TAILSCALE_HOST}:${VAULTWARDEN_EXT_PORT}" }}{{ else if eq $name "Syncthing" }}{{ $url = "${TAILSCALE_HOST}:${SYNCTHING_EXT_PORT}" }}{{ else if eq $name "Photoview" }}{{ $url = "${TAILSCALE_HOST}:${PHOTOVIEW_EXT_PORT}" }}{{ else if eq $name "Forgejo" }}{{ $url = "${TAILSCALE_HOST}:${FORGEJO_EXT_PORT}" }}{{ else if eq $name "Calibre Web Automated" }}{{ $url = "${TAILSCALE_HOST}:${CALIBRE_EXT_PORT}" }}{{ else if or (eq $name "Frigate") (eq $name "Frigate Casa Bolillo Techo") }}{{ $url = "${TAILSCALE_HOST}:${FRIGATE_EXT_PORT}" }}{{ else if eq $name "Glance" }}{{ $url = "${TAILSCALE_HOST}:8080" }}{{ end }}{{ $beats := $hb.JSON.Array (printf "heartbeatList.%d" $id) }}{{ $ping := 0 }}
-                <li>
-                  <a href="{{ $url }}" target="_blank" rel="noreferrer" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;">
-                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $name }}</span>
-                    <div style="display:flex;justify-content:flex-end;overflow:hidden;width:90px;height:14px;gap:2px;">
-                      {{ range $beats }}{{ $s := .Int "status" }}<span style="flex:0 0 3px;height:100%;border-radius:1px;background:{{ if eq $s 1 }}var(--color-positive){{ else if eq $s 0 }}var(--color-negative){{ else }}var(--color-warning){{ end }};"></span>{{ $ping = .Int "ping" }}{{ $t := .String "time" }}{{ if gt $t $newest }}{{ $newest = $t }}{{ end }}{{ end }}
-                    </div>
-                    <span class="color-subdue" style="width:44px;text-align:right;">{{ if gt $ping 999 }}{{ printf "%.0fs" (div (toFloat $ping) 1000.0) }}{{ else if gt $ping 0 }}{{ $ping }}ms{{ else }}-{{ end }}</span>
-                    <span style="width:54px;text-align:right;">{{ printf "%.1f" (mul ($hb.JSON.Float (printf "uptimeList.%d_24" $id)) 100.0) }}%</span>
-                  </a>
-                </li>
-              {{ end }}{{ end }}
-              </ul>
-              <p class="size-h6 color-subdue" style="margin-top:10px;">newest beat {{ $newest }} UTC</p>
-
-          - type: custom-api
-            title: Mantenimiento (Kuma)
-            cache: 1m
-            url: http://uptime-kuma:3001/api/status-page/homelab
-            subrequests:
-              hb:
-                url: http://uptime-kuma:3001/api/status-page/heartbeat/homelab
-            template: |
-              {{ $hb := .Subrequest "hb" }}{{ $newest := "" }}
-              <ul class="list list-gap-10">
-              {{ range .JSON.Array "publicGroupList.2.monitorList" }}{{ if ne (.String "type") "group" }}
-                {{ $id := .Int "id" }}{{ $name := .String "name" }}{{ $url := "${TAILSCALE_HOST}:8070/status/homelab" }}{{ if eq $name "Navidrome" }}{{ $url = "${TAILSCALE_HOST}" }}{{ else if eq $name "Vaultwarden" }}{{ $url = "${TAILSCALE_HOST}:${VAULTWARDEN_EXT_PORT}" }}{{ else if eq $name "Syncthing" }}{{ $url = "${TAILSCALE_HOST}:${SYNCTHING_EXT_PORT}" }}{{ else if eq $name "Photoview" }}{{ $url = "${TAILSCALE_HOST}:${PHOTOVIEW_EXT_PORT}" }}{{ else if eq $name "Forgejo" }}{{ $url = "${TAILSCALE_HOST}:${FORGEJO_EXT_PORT}" }}{{ else if eq $name "Calibre Web Automated" }}{{ $url = "${TAILSCALE_HOST}:${CALIBRE_EXT_PORT}" }}{{ else if or (eq $name "Frigate") (eq $name "Frigate Casa Bolillo Techo") }}{{ $url = "${TAILSCALE_HOST}:${FRIGATE_EXT_PORT}" }}{{ else if eq $name "Glance" }}{{ $url = "${TAILSCALE_HOST}:8080" }}{{ end }}{{ $beats := $hb.JSON.Array (printf "heartbeatList.%d" $id) }}{{ $ping := 0 }}
-                <li>
-                  <a href="{{ $url }}" target="_blank" rel="noreferrer" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;">
-                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $name }}</span>
-                    <div style="display:flex;justify-content:flex-end;overflow:hidden;width:90px;height:14px;gap:2px;">
-                      {{ range $beats }}{{ $s := .Int "status" }}<span style="flex:0 0 3px;height:100%;border-radius:1px;background:{{ if eq $s 1 }}var(--color-positive){{ else if eq $s 0 }}var(--color-negative){{ else }}var(--color-warning){{ end }};"></span>{{ $ping = .Int "ping" }}{{ $t := .String "time" }}{{ if gt $t $newest }}{{ $newest = $t }}{{ end }}{{ end }}
-                    </div>
-                    <span class="color-subdue" style="width:44px;text-align:right;">{{ if gt $ping 999 }}{{ printf "%.0fs" (div (toFloat $ping) 1000.0) }}{{ else if gt $ping 0 }}{{ $ping }}ms{{ else }}-{{ end }}</span>
-                    <span style="width:54px;text-align:right;">{{ printf "%.1f" (mul ($hb.JSON.Float (printf "uptimeList.%d_24" $id)) 100.0) }}%</span>
-                  </a>
-                </li>
-              {{ end }}{{ end }}
-              </ul>
-              <p class="size-h6 color-subdue" style="margin-top:10px;">newest beat {{ $newest }} UTC</p>
-
-
+            options:
+              except: "^(Multimedia|Data/Code|Tools)$"
+            template: *uptime-kuma
